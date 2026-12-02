@@ -1,1 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pilotage des spécialités – Lycée Saint Victor</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mut:#667085;--line:#e4e7ec;--acc:#1f4e78}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--acc);color:#fff;padding:18px 24px}
+header h1{margin:0;font-size:20px;font-weight:600}
+header p{margin:4px 0 0;opacity:.85;font-size:13px}
+nav{display:flex;gap:4px;padding:10px 24px 0;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;z-index:5}
+nav button{border:0;background:none;padding:10px 14px;font:inherit;color:var(--mut);cursor:pointer;border-bottom:3px solid transparent}
+nav button.on{color:var(--acc);border-color:var(--acc);font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:20px 24px 60px}
+section{display:none}section.on{display:block}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.kpi b{display:block;font-size:26px;font-weight:650}
+.kpi span{color:var(--mut);font-size:12.5px}
+h2{font-size:17px;margin:22px 0 4px}
+h3{font-size:14px;margin:0 0 8px}
+.note{color:var(--mut);font-size:12.5px;margin:2px 0 10px}
+.read{background:#eef4fb;border-left:3px solid var(--acc);padding:10px 14px;border-radius:6px;margin:12px 0;font-size:13.5px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:600;font-size:12px}
+tr.tot td{font-weight:650;border-top:2px solid var(--line)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0 8px}
+.lg label{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:12.5px;user-select:none}
+.sw{width:11px;height:11px;border-radius:3px;display:inline-block}
+.two{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}
+svg text{font-family:inherit}
+.ctl{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-bottom:10px}
+.ctl label{font-size:12.5px;color:var(--mut)}
+.ctl select,.ctl input[type=range]{margin-left:6px;vertical-align:middle}
+input.n{width:58px;padding:3px 5px;border:1px solid var(--line);border-radius:5px;text-align:right;font:inherit}
+.pos{color:#b42318}.neg{color:#067647}
+.tip{position:fixed;pointer-events:none;background:#101828;color:#fff;font-size:12px;padding:5px 8px;border-radius:5px;display:none;z-index:9;max-width:260px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Pilotage des spécialités</h1>
+  <p>Lycée Saint Victor · effectifs, flux 2nde → 1ère → Terminale, abandons et moyens horaires (DHG) · sources : Charlemagne Admin (export du 02/12/2026) et suivi_effectifs_specialite.xlsx</p>
+</header>
+<nav id="nav"></nav>
+<main>
+
+<section id="s0">
+  <div class="grid kpis" id="kpis"></div>
+  <div class="read" id="delta"><b>Écart de +4 h entre 2025-26 (142 h) et 2026-27 (146 h) : la SVT en Première.</b> Les effectifs passent de 38 à 52 élèves (+14). Les groupes passent de 2 (22 et 16 élèves) à 3 (19, 17 et 16 élèves), soit 8 h puis 12 h. Toutes les autres spécialités ont le même nombre de groupes dans les deux années, en Première comme en Terminale. Avec 52 élèves et un maximum de 24 en SVT, 3 groupes sont nécessaires (2 groupes feraient 26 élèves).</div>
+  <div class="card">
+    <h3>Effectifs par spécialité depuis 2019</h3>
+    <div class="ctl"><label>Niveau
+      <select id="lvl0"><option value="P">Première</option><option value="T">Terminale</option></select></label></div>
+    <div class="lg" id="lg0"></div>
+    <div id="ch0"></div>
+    <p class="note">Un élève compte une fois par spécialité suivie (3 en Première, 2 en Terminale). L'année est celle de la rentrée (2026 = 2026-2027).</p>
+  </div>
+  <div class="read" id="read0"></div>
+  <div class="card" style="margin-top:14px"><h3>Élèves et groupes par spécialité en 2026-2027</h3><div class="ctl"><label>Niveau <select id="fN"><option value="">Tous</option><option value="1ère">Première</option><option value="Tle">Terminale</option></select></label><label>Spécialité <select id="fS"><option value="">Toutes</option></select></label></div><div id="fill"></div></div>
+</section>
+
+<section id="s1">
+  <h2>Quelle part des 2ndes choisit chaque spécialité</h2>
+  <p class="note">Pour chaque rentrée de Première : effectif de la spécialité ÷ nombre d'élèves de Première. Chaque élève prend 3 spés, la somme des parts fait donc 300 %. C'est pour cela qu'un camembert ne convient pas ici.</p>
+  <div class="card" style="overflow-x:auto"><div id="share"></div></div>
+  <div class="read" id="read1"></div>
+</section>
+
+<section id="s2">
+  <h2>Première 2025-26 → Terminale 2026-27 : qui garde quoi</h2>
+  <p class="note">Suivi élève par élève (appariement des exports Charlemagne). <span id="coh"></span></p>
+  <div class="card" style="overflow-x:auto"><h3>Triplet de Première → paire de Terminale (couleur du flux = spécialité abandonnée)</h3>
+    <div class="lg" id="lg2"></div><div id="sank"></div></div>
+  <div class="grid two" style="margin-top:14px">
+    <div class="card"><h3>Spécialités conservées et abandonnées</h3><div id="ret"></div></div>
+    <div class="card" style="overflow-x:auto"><h3>Poursuite historique : effectif Tle N+1 ÷ effectif 1ère N</h3><div id="pour"></div></div>
+  </div>
+  <div class="read" id="read2"></div>
+</section>
+
+<section id="s3">
+  <h2>Simulation de la rentrée 2027</h2>
+  <div class="grid kpis" id="skp"></div>
+  <div class="card">
+    <h3>Hypothèses</h3>
+    <div class="ctl">
+      <label>Élèves de 2nde 2026-27 <input class="n" type="number" id="nde" min="0" value="142"></label>
+      <label>Départs <input class="n" type="number" id="dep" min="0" value="12"></label>
+      <label>Arrivées en 1ère <input class="n" type="number" id="arr" min="0" value="0"></label>
+      <label>= élèves de 1ère 2027-28 <b id="n1">130</b></label>
+    </div>
+    <div class="ctl">
+      <label>Choix de spés des 2ndes <select id="basis"><option value="avg4">Moyenne des 4 dernières rentrées</option><option value="last">Dernière rentrée (2026)</option><option value="avg">Moyenne depuis 2019</option></select></label>
+      <label>Poursuite 1ère → Tle <select id="mode"><option value="last">Dernière cohorte (2025→2026)</option><option value="avg4">Moyenne 2022→2025</option><option value="avg">Moyenne 2019→2025</option></select></label>
+      <label>Ajustement des abandons <input type="range" id="adj" min="-15" max="15" value="0" step="1"> <b id="adjv">0 pt</b></label>
+      <label>Taille de groupe retenue <select id="ref"><option value="max">Maximum</option><option value="want">Souhaitée</option></select></label>
+    </div>
+    <div style="overflow-x:auto;margin-bottom:12px"><table id="lim"></table></div>
+    <div style="overflow-x:auto"><table id="dhg"></table></div>
+    <p class="note" id="dhgnote"></p>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>Heures par spécialité : réel 2026-27 et simulation 2027-28</h3><div id="hbar"></div></div>
+  <div class="read" id="read3"></div>
+</section>
+</main>
+<footer style="max-width:1100px;margin:0 auto;padding:0 24px 40px;color:#667085;font-size:12px">
+  Limites : effectifs de 2nde = élèves présents en fin d'année (légèrement sous les effectifs de rentrée) · spés comptées hors groupes « APPEL » · HLP = un groupe · flux élève par élève disponible pour une seule cohorte · groupes simulés = minimum théorique (classes et emplois du temps peuvent en imposer plus) · données agrégées, aucun nom d'élève.
+</footer>
+<div class="tip" id="tip"></div>
+<script>
+const D={"S": ["MATHS", "PC", "SVT", "SES", "HGGSP", "AMC", "HLP"], "H": {"2019": {"P": [83, 67, 51, 40, 35, 28, 11]}, "2020": {"T": [45, 61, 28, 30, 23, 14, 5], "P": [71, 64, 59, 53, 31, 39, 16]}, "2021": {"T": [39, 56, 31, 38, 29, 19, 0], "P": [71, 56, 42, 48, 44, 42, 12]}, "2022": {"T": [40, 47, 29, 35, 26, 19, 0], "P": [87, 60, 58, 61, 44, 33, 14]}, "2023": {"T": [42, 61, 31, 40, 37, 19, 8], "P": [97, 68, 44, 68, 50, 34, 14]}, "2024": {"T": [62, 69, 24, 52, 30, 17, 11], "P": [92, 71, 49, 69, 50, 42, 11]}, "2025": {"T": [62, 56, 22, 47, 35, 18, 6], "P": [94, 61, 38, 73, 50, 33, 16]}, "2026": {"T": [62, 48, 21, 43, 35, 9, 8], "P": [91, 72, 52, 59, 47, 43, 12]}}, "hold": [86, 56, 34, 69, 46, 27, 15], "kept": [60, 46, 20, 43, 35, 9, 8], "pairs": [[["MATHS", "PC", "SVT"], ["PC", "SVT"], 13], [["SES", "HGGSP", "HLP"], ["HGGSP", "HLP"], 5], [["MATHS", "SES", "HGGSP"], ["MATHS", "SES"], 6], [["MATHS", "PC", "SVT"], ["MATHS", "PC"], 11], [["MATHS", "PC", "AMC"], ["MATHS", "PC"], 9], [["SES", "HGGSP", "AMC"], ["SES", "AMC"], 2], [["MATHS", "SES", "AMC"], ["MATHS", "SES"], 4], [["MATHS", "PC", "SES"], ["MATHS", "PC"], 11], [["SES", "HGGSP", "AMC"], ["SES", "HGGSP"], 3], [["MATHS", "SES", "HGGSP"], ["SES", "HGGSP"], 9], [["SES", "HGGSP", "HLP"], ["SES", "HGGSP"], 7], [["MATHS", "SES", "AMC"], ["SES", "AMC"], 3], [["SVT", "SES", "HLP"], ["SVT", "HLP"], 1], [["MATHS", "SVT", "SES"], ["SVT", "SES"], 1], [["MATHS", "PC", "HGGSP"], ["MATHS", "HGGSP"], 2], [["MATHS", "PC", "SES"], ["MATHS", "SVT"], 1], [["MATHS", "SVT", "SES"], ["MATHS", "SVT"], 1], [["MATHS", "SES", "HGGSP"], ["MATHS", "HGGSP"], 6], [["MATHS", "PC", "SVT"], ["MATHS", "SVT"], 1], [["MATHS", "PC", "HGGSP"], ["MATHS", "PC"], 2], [["MATHS", "PC", "SES"], ["MATHS", "SES"], 4], [["SVT", "SES", "HGGSP"], ["SVT", "SES"], 1], [["MATHS", "SVT", "AMC"], ["MATHS", "SVT"], 1], [["SVT", "HGGSP", "AMC"], ["HGGSP", "AMC"], 1], [["PC", "SVT", "SES"], ["SVT", "SES"], 1], [["SVT", "SES", "AMC"], ["SES", "AMC"], 1], [["SES", "AMC", "HLP"], ["AMC", "HLP"], 1], [["SVT", "SES", "HGGSP"], ["SES", "HGGSP"], 1], [["MATHS", "PC", "AMC"], ["MATHS", "AMC"], 1], [["HGGSP", "AMC", "HLP"], ["HGGSP", "HLP"], 1]], "ab": {"MATHS": [[["MATHS", "PC", "SVT"], 13], [["MATHS", "SES", "HGGSP"], 9], [["MATHS", "SES", "AMC"], 3], [["MATHS", "SVT", "SES"], 1]], "PC": [[["MATHS", "PC", "SES"], 5], [["MATHS", "PC", "HGGSP"], 2], [["MATHS", "PC", "SVT"], 1], [["PC", "SVT", "SES"], 1], [["MATHS", "PC", "AMC"], 1]], "SVT": [[["MATHS", "PC", "SVT"], 11], [["SVT", "HGGSP", "AMC"], 1], [["SVT", "SES", "AMC"], 1], [["SVT", "SES", "HGGSP"], 1]], "SES": [[["MATHS", "PC", "SES"], 12], [["MATHS", "SES", "HGGSP"], 6], [["SES", "HGGSP", "HLP"], 5], [["SVT", "SES", "HLP"], 1], [["MATHS", "SVT", "SES"], 1], [["SES", "AMC", "HLP"], 1]], "HGGSP": [[["MATHS", "SES", "HGGSP"], 6], [["SES", "HGGSP", "AMC"], 2], [["MATHS", "PC", "HGGSP"], 2], [["SVT", "SES", "HGGSP"], 1]], "AMC": [[["MATHS", "PC", "AMC"], 9], [["MATHS", "SES", "AMC"], 4], [["SES", "HGGSP", "AMC"], 3], [["MATHS", "SVT", "AMC"], 1], [["HGGSP", "AMC", "HLP"], 1]], "HLP": [[["SES", "HGGSP", "HLP"], 7]]}, "tri25": [[["MATHS", "PC", "SVT"], 28], [["MATHS", "SES", "HGGSP"], 22], [["MATHS", "PC", "SES"], 16], [["SES", "HGGSP", "HLP"], 12], [["MATHS", "PC", "AMC"], 11], [["MATHS", "SES", "AMC"], 9], [["SES", "HGGSP", "AMC"], 6], [["MATHS", "PC", "HGGSP"], 5], [["MATHS", "SVT", "SES"], 2], [["SVT", "SES", "HGGSP"], 2], [["HGGSP", "AMC", "HLP"], 2], [["SVT", "SES", "HLP"], 1], [["MATHS", "SVT", "AMC"], 1], [["SVT", "HGGSP", "AMC"], 1], [["PC", "SVT", "SES"], 1], [["SVT", "SES", "AMC"], 1], [["SES", "AMC", "HLP"], 1], [["SVT", "AMC"], 1]], "tri26": [[["MATHS", "PC", "SVT"], 37], [["SES", "HGGSP", "AMC"], 15], [["MATHS", "PC", "SES"], 14], [["MATHS", "PC", "AMC"], 11], [["MATHS", "SES", "HGGSP"], 9], [["SES", "HGGSP", "HLP"], 8], [["MATHS", "PC", "HGGSP"], 7], [["MATHS", "SES", "AMC"], 4], [["SVT", "SES", "AMC"], 3], [["MATHS", "SVT", "AMC"], 3], [["MATHS", "HGGSP", "AMC"], 2], [["SVT", "SES", "HGGSP"], 2], [["MATHS", "SVT", "SES"], 2], [["PC", "SVT", "HGGSP"], 1], [["MATHS", "AMC", "HLP"], 1], [["SES", "AMC", "HLP"], 1], [["SVT", "HGGSP", "HLP"], 1], [["PC", "SVT", "AMC"], 1], [["HGGSP", "AMC", "HLP"], 1], [["PC", "SVT", "SES"], 1], [["MATHS", "SVT", "HGGSP"], 1], [["AMC"], 1]], "cohort": {"total": 122, "cont": 111, "red": 5, "gone": 6, "new": 2}, "G": {"2025-1-MATHS": [32, 31, 31], "2025-1-PC": [22, 20, 19], "2025-1-SVT": [22, 16], "2025-1-SES": [27, 24, 22], "2025-1-HGGSP": [26, 24], "2025-1-AMC": [19, 14], "2025-1-HLP": [16], "2025-T-MATHS": [21, 21, 20], "2025-T-PC": [21, 20, 15], "2025-T-SVT": [22], "2025-T-SES": [24, 23], "2025-T-HGGSP": [20, 15], "2025-T-AMC": [18], "2025-T-HLP": [6], "2026-1-MATHS": [31, 30, 30], "2026-1-PC": [24, 24, 24], "2026-1-SVT": [19, 17, 16], "2026-1-SES": [30, 17, 12], "2026-1-HGGSP": [26, 21], "2026-1-AMC": [23, 20], "2026-1-HLP": [12], "2026-T-MATHS": [24, 19, 19], "2026-T-PC": [17, 16, 15], "2026-T-SVT": [21], "2026-T-SES": [23, 20], "2026-T-HGGSP": [19, 16], "2026-T-AMC": [9], "2026-T-HLP": [8]}};
+const S=D.S, LAB={MATHS:"Maths",PC:"Physique-chimie",SVT:"SVT",SES:"SES",HGGSP:"HGGSP",AMC:"AMC",HLP:"HLP"};
+const COL={MATHS:"#2563eb",PC:"#0891b2",SVT:"#16a34a",SES:"#d97706",HGGSP:"#dc2626",AMC:"#7c3aed",HLP:"#db2777"};
+const YEARS=Object.keys(D.H).map(Number).sort((a,b)=>a-b);
+const $=id=>document.getElementById(id);
+const tip=$("tip");
+function showTip(e,t){tip.innerHTML=t;tip.style.display="block";tip.style.left=Math.min(e.clientX+12,innerWidth-270)+"px";tip.style.top=(e.clientY+12)+"px"}
+function hideTip(){tip.style.display="none"}
+const pct=x=>Math.round(x*100)+" %";
+const sg=d=>(d>0?"+":"")+d;
+const nm=a=>a.map(k=>LAB[k]).join(" + ");
+const sw=k=>`<span class="sw" style="background:${COL[k]}"></span> `;
+
+/* navigation */
+const TABS=["Situation","Des 2ndes aux spés","Flux 1ère → Tle","Simulation 2027"];
+TABS.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>go(i);b.id="b"+i;$("nav").appendChild(b)});
+function go(i){TABS.forEach((_,j)=>{$("s"+j).classList.toggle("on",i===j);$("b"+j).classList.toggle("on",i===j)});try{history.replaceState(null,"","#t"+i)}catch(e){}}
+
+/* line chart */
+function lineChart(el,series,xs,opt){
+  const W=960,H=300,m={l:46,r:14,t:10,b:28};
+  const ymax=opt.ymax||Math.max(...series.flatMap(s=>s.v.filter(v=>v!=null)))*1.08;
+  const X=i=>m.l+(W-m.l-m.r)*i/(xs.length-1), Y=v=>H-m.b-(H-m.t-m.b)*v/ymax;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">`;
+  const p10=Math.pow(10,Math.floor(Math.log10(ymax)));const step=opt.step||p10/(ymax/p10>5?1:2);
+  for(let v=0;v<=ymax;v+=step){s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e4e7ec"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="#667085">${v}</text>`}
+  xs.forEach((x,i)=>{s+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="#667085">${x}</text>`});
+  series.forEach(se=>{let d="",pts="";
+    se.v.forEach((v,i)=>{if(v==null)return;d+=(d?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1);
+      pts+=`<circle cx="${X(i)}" cy="${Y(v)}" r="3.5" fill="${se.c}" data-t="${se.n} · ${xs[i]} : ${v}"/>`});
+    s+=`<path d="${d}" fill="none" stroke="${se.c}" stroke-width="2.2"/>${pts}`});
+  el.innerHTML=s+"</svg>";
+  el.querySelectorAll("circle").forEach(c=>{c.onmousemove=e=>showTip(e,c.dataset.t);c.onmouseleave=hideTip});
+}
+function legend(el,on,cb){el.innerHTML="";S.forEach(k=>{const l=document.createElement("label");l.innerHTML=`<input type="checkbox" ${on[k]?"checked":""}><span class="sw" style="background:${COL[k]}"></span>${LAB[k]}`;l.querySelector("input").onchange=e=>{on[k]=e.target.checked;cb()};el.appendChild(l)})}
+const heat=(v,mx)=>v==null?"":`background:rgba(31,78,120,${(0.06+0.62*Math.min(1,v/mx)).toFixed(2)})`;
+
+/* données de base */
+const NREAL={2025:{P:122,T:124},2026:{P:126,T:113}};
+const NDE={2018:118,2019:118,2020:107,2021:125,2022:117,2023:117,2024:120,2025:122,2026:142};
+const n1=y=>NREAL[y]?NREAL[y].P:Math.round(D.H[y].P.reduce((a,b)=>a+b,0)/3);
+const share=(k,y)=>D.H[y].P[S.indexOf(k)]/n1(y);
+const hrs=(yr,l)=>S.reduce((a,k)=>a+D.G[yr+"-"+(l==="P"?"1":"T")+"-"+k].length*(l==="P"?4:6),0);
+const PY=YEARS.filter(y=>D.H[y].P&&NDE[y-1]);          // rentrées de 1ère avec 2nde connue
+const AVG4=[2023,2024,2025,2026];
+
+/* ---- Situation ---- */
+$("kpis").innerHTML=[
+ [NREAL[2026].P,"élèves de Première 2026-27"],[NREAL[2026].T,"élèves de Terminale 2026-27"],
+ [hrs(2026,"P")+hrs(2026,"T")+" h","heures de spés 2026-27 ("+hrs(2026,"P")+" h en 1ère, "+hrs(2026,"T")+" h en Tle)"],
+ [hrs(2025,"P")+hrs(2025,"T")+" h","heures de spés 2025-26, pour comparaison"]
+].map(([a,b])=>`<div class="card kpi"><b>${a}</b><span>${b}</span></div>`).join("");
+const on0={};S.forEach(k=>on0[k]=true);
+function draw0(){const L=$("lvl0").value;const ys=YEARS.filter(y=>D.H[y][L]);
+ lineChart($("ch0"),S.filter(k=>on0[k]).map(k=>({n:LAB[k],c:COL[k],v:ys.map(y=>D.H[y][L][S.indexOf(k)])})),ys,{});}
+legend($("lg0"),on0,draw0);$("lvl0").onchange=draw0;draw0();
+(function(){const p=D.H[2025].P,q=D.H[2026].P;
+ const ch=S.map((k,j)=>[k,q[j]-p[j]]).sort((a,b)=>b[1]-a[1]);
+ $("read0").innerHTML=`<b>Lecture.</b> En Première, entre 2025-26 et 2026-27, ${LAB[ch[0][0]]} gagne ${ch[0][1]} élèves et ${LAB[ch[1][0]]} ${ch[1][1]}. ${LAB[ch[6][0]]} perd ${-ch[6][1]} élèves et ${LAB[ch[5][0]]} ${-ch[5][1]}. En Terminale, AMC passe de ${D.H[2025].T[5]} à ${D.H[2026].T[5]} élèves : c'est la spécialité la plus fragile à l'entrée en Terminale.`})();
+S.forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=LAB[k];$("fS").appendChild(o)});
+function drawFill(){const fn=$("fN").value,fs=$("fS").value;
+ let h="<table><tr><th>Spécialité</th><th>Niveau</th><th>Élèves</th><th>Groupes</th><th>Taille moyenne</th><th>Plus petit groupe</th><th>Heures</th></tr>",te=0,tg=0,th=0;
+ S.forEach((k,i)=>{if(fs&&fs!==k)return;[["1","P","1ère",4],["T","T","Tle",6]].forEach(([c,l,n,hh])=>{if(fn&&fn!==n)return;const g=D.G["2026-"+c+"-"+k];const e=D.H[2026][l][i];const avg=e/g.length;te+=e;tg+=g.length;th+=g.length*hh;h+=`<tr><td>${sw(k)}${LAB[k]}</td><td>${n}</td><td>${e}</td><td>${g.length}</td><td class="${avg<18?"pos":""}">${avg.toFixed(1)}</td><td>${Math.min(...g)}</td><td>${g.length*hh}</td></tr>`})});
+ h+=`<tr class="tot"><td>Total</td><td></td><td>${te}</td><td>${tg}</td><td>${tg?(te/tg).toFixed(1):""}</td><td></td><td>${th}</td></tr>`;
+ $("fill").innerHTML=h+"</table><p class='note'>Un élève compte une fois par spécialité suivie. En rouge : taille moyenne sous 18 élèves par groupe.</p>"}
+$("fN").onchange=$("fS").onchange=drawFill;drawFill();
+
+/* ---- Des 2ndes aux spés ---- */
+(function(){
+  const mean=ys=>S.map(k=>ys.reduce((s,y)=>s+share(k,y),0)/ys.length);
+  const rows=PY.map(y=>({l:`${y-1}-${String(y).slice(2)} → ${y}-${String(y+1).slice(2)}`,a:NDE[y-1],b:n1(y),v:S.map(k=>share(k,y))}));
+  const m4=mean(AVG4),mAll=mean(PY);
+  const mx=Math.max(...rows.flatMap(r=>r.v),...m4);
+  let h="<table><tr><th>2nde → 1ère</th><th>2nde</th><th>1ère</th><th>Solde</th>"+S.map(k=>`<th>${sw(k)}${LAB[k]}</th>`).join("")+"<th>Total</th></tr>";
+  rows.forEach(r=>{const d=r.b-r.a;h+=`<tr><td>${r.l}</td><td>${r.a}</td><td>${r.b}</td><td class="${d>0?"neg":d<0?"pos":""}">${sg(d)}</td>`+r.v.map(v=>`<td style="${heat(v,mx)}">${pct(v)}</td>`).join("")+`<td>${pct(r.v.reduce((a,b)=>a+b,0))}</td></tr>`});
+  [["Moyenne 4 dernières rentrées",m4],["Moyenne depuis 2019",mAll]].forEach(([l,m])=>{h+=`<tr class="tot"><td>${l}</td><td></td><td></td><td></td>`+m.map(v=>`<td style="${heat(v,mx)}">${pct(v)}</td>`).join("")+`<td>${pct(m.reduce((a,b)=>a+b,0))}</td></tr>`});
+  $("share").innerHTML=h+"</table><p class='note'>Solde = élèves de 1ère moins élèves de 2nde de l'année précédente (arrivées moins départs et redoublements). Plus la cellule est foncée, plus la part est forte.</p>";
+  const f=k=>pct(share(k,2026)),g=k=>pct(share(k,2023));
+  const sol=AVG4.map(y=>n1(y)-NDE[y-1]);
+  $("read1").innerHTML=`<b>Lecture.</b> Environ ${pct(m4[0])} des élèves de 2nde prennent Maths en 1ère, ${pct(m4[1])} Physique-chimie, ${pct(m4[3])} SES. La SVT monte : ${g("SVT")} en 2023, ${f("SVT")} en 2026. HLP reste marginale (${pct(m4[6])}). <b>Attention au solde :</b> depuis 2023 la Première compte plus d'élèves que la 2nde de l'année précédente (${sol.map(sg).join(", ")}). Avec 12 départs et aucune arrivée, la simulation retient 130 élèves ; si le solde habituel se reproduit, il faudra monter ce chiffre.`;
+})();
+
+/* ---- Flux ---- */
+const C=D.cohort;
+$("coh").textContent=`${C.total} élèves de Première en 2025-26 : ${C.cont} sont en Terminale en 2026-27, ${C.red} redoublent la Première, ${C.gone} ne sont plus dans l'établissement ; ${C.new} élèves arrivent en Terminale sans être passés par notre Première.`;
+(function(){$("lg2").innerHTML=S.map(k=>`<span style="display:flex;align-items:center;gap:5px;font-size:12.5px"><span class="sw" style="background:${COL[k]}"></span>${LAB[k]} abandonnée</span>`).join("")+`<span style="display:flex;align-items:center;gap:5px;font-size:12.5px"><span class="sw" style="background:#98a2b3"></span>autre / regroupé</span>`})();
+function sankey(){
+  const key=a=>a.join("|");
+  const cl=D.pairs.map(([a,b,c])=>({a:key(a),b:key(b),c,A:a,B:b}));
+  const top=(f,n)=>{const m={};cl.forEach(l=>m[l[f]]=(m[l[f]]||0)+l.c);const r=Object.entries(m).sort((x,y)=>y[1]-x[1]);return {top:r.slice(0,n).map(x=>x[0]),m}};
+  const L=top("a",8),R=top("b",8);
+  const nodeL=l=>L.top.includes(l.a)?l.a:"__autres",nodeR=l=>R.top.includes(l.b)?l.b:"__autres";
+  const tot=cl.reduce((s,l)=>s+l.c,0);
+  const H=440,gap=8,W=980,lm=250,rm=250,nw=14;
+  const mk=(f,nf,T)=>{const names=[...T.top];const rest=cl.filter(l=>nf(l)==="__autres").reduce((s,l)=>s+l.c,0);if(rest)names.push("__autres");
+    const val=n=>n==="__autres"?rest:T.m[n];const sc=(H-gap*(names.length-1))/tot;let y=0;const o={};
+    names.forEach(n=>{o[n]={y,h:val(n)*sc,v:val(n),off:0};y+=val(n)*sc+gap});return {o,sc}};
+  const l=mk("a",nodeL,L),r=mk("b",nodeR,R);
+  const ord=cl.slice().sort((x,y)=>{const A=nodeL(x),B=nodeL(y);if(A!==B)return Object.keys(l.o).indexOf(A)-Object.keys(l.o).indexOf(B);return Object.keys(r.o).indexOf(nodeR(x))-Object.keys(r.o).indexOf(nodeR(y))});
+  let s=`<svg viewBox="0 0 ${W} ${H+10}" width="100%" style="min-width:760px">`;
+  const rOrd=cl.slice().sort((x,y)=>{const A=nodeR(x),B=nodeR(y);if(A!==B)return Object.keys(r.o).indexOf(A)-Object.keys(r.o).indexOf(B);return Object.keys(l.o).indexOf(nodeL(x))-Object.keys(l.o).indexOf(nodeL(y))});
+  const ro=new Map();rOrd.forEach(x=>{const n=r.o[nodeR(x)];ro.set(x,n.off);n.off+=x.c*r.sc});
+  ord.forEach(x=>{const nl=l.o[nodeL(x)],nr=r.o[nodeR(x)];const y1=nl.y+nl.off+x.c*l.sc/2,y2=nr.y+ro.get(x)+x.c*r.sc/2;nl.off+=x.c*l.sc;
+    const dropped=x.A.filter(k=>!x.B.includes(k));const col=(dropped.length===1&&x.B.every(k=>x.A.includes(k)))?COL[dropped[0]]:(dropped.length===0?"#c7d2e0":"#98a2b3");
+    const x1=lm+nw,x2=W-rm-nw,cx=(x1+x2)/2;
+    s+=`<path d="M${x1} ${y1}C${cx} ${y1} ${cx} ${y2} ${x2} ${y2}" fill="none" stroke="${col}" stroke-opacity=".55" stroke-width="${Math.max(1.5,x.c*l.sc)}" data-t="${nm(x.A)} → ${nm(x.B)} : ${x.c} élève${x.c>1?"s":""}${dropped.length?" (abandon : "+nm(dropped)+")":""}"/>`});
+  const lab=(n,N,x,anchor)=>{const lbl=n==="__autres"?"Autres combinaisons":nm(n.split("|"));return `<rect x="${x}" y="${N.y}" width="${nw}" height="${Math.max(2,N.h)}" fill="#344054"/><text x="${anchor==="end"?x-6:x+nw+6}" y="${N.y+N.h/2+4}" text-anchor="${anchor}" font-size="12" fill="#1c2430">${lbl} (${N.v})</text>`};
+  Object.entries(l.o).forEach(([n,N])=>s+=lab(n,N,lm,"end"));
+  Object.entries(r.o).forEach(([n,N])=>s+=lab(n,N,W-rm-nw,"start"));
+  s+=`<text x="${lm}" y="${H+8}" font-size="11" fill="#667085" text-anchor="end">Première 2025-26</text><text x="${W-rm}" y="${H+8}" font-size="11" fill="#667085">Terminale 2026-27</text></svg>`;
+  $("sank").innerHTML=s;
+  $("sank").querySelectorAll("path").forEach(p=>{p.onmousemove=e=>{p.setAttribute("stroke-opacity",.95);showTip(e,p.dataset.t)};p.onmouseleave=()=>{p.setAttribute("stroke-opacity",.55);hideTip()}});
+}
+sankey();
+/* poursuite : Tle N+1 / 1ère N ; un zéro en Tle est traité comme donnée absente */
+const PS=YEARS.filter(y=>D.H[y+1]&&D.H[y].P&&D.H[y+1].T);
+const prate=(k,y)=>{const i=S.indexOf(k),a=D.H[y].P[i],b=D.H[y+1].T[i];return a?b/a:null};
+(function(){
+  let h="<table><tr><th>Spécialité</th><th>En Première</th><th>Gardée</th><th>Abandonnée</th><th>Taux d'abandon</th></tr>";
+  const rows=S.map((k,i)=>({k,h:D.hold[i],g:D.kept[i],a:D.hold[i]-D.kept[i]})).sort((x,y)=>y.a/y.h-x.a/x.h);
+  rows.forEach(r=>{const p=r.a/r.h;h+=`<tr><td>${sw(r.k)}${LAB[r.k]}</td><td>${r.h}</td><td>${r.g}</td><td>${r.a}</td><td><div style="display:flex;align-items:center;gap:6px;justify-content:flex-end"><div style="width:90px;height:8px;background:#eef2f6;border-radius:4px"><div style="width:${p*100}%;height:8px;background:${COL[r.k]};border-radius:4px"></div></div><b>${pct(p)}</b></div></td></tr>`});
+  $("ret").innerHTML=h+"</table><p class='note'>Sur les "+C.cont+" élèves passés de Première en Terminale, triés par taux d'abandon.</p>";
+  let t="<table><tr><th>1ère → Tle</th>"+S.map(k=>`<th>${sw(k)}${LAB[k]}</th>`).join("")+"</tr>";
+  PS.forEach(y=>{t+=`<tr><td>${y} → ${y+1}</td>`+S.map(k=>{const v=prate(k,y);return `<td style="${heat(v,1)}">${v==null?"–":pct(v)}</td>`}).join("")+"</tr>"});
+  $("pour").innerHTML=t+"</table><p class='note'>Mélange abandons, départs, redoublements et arrivées. HLP : aucun élève en Terminale en 2021 et 2022, donc 0 % ; ces deux années sont exclues des moyennes de poursuite.</p>";
+  const a=Object.fromEntries(S.map(k=>[k,D.ab[k].reduce((s,[,v])=>s+v,0)]));
+  $("read2").innerHTML=`<b>Lecture.</b> AMC est abandonnée par ${pct(a.AMC/D.hold[5])} de ses élèves de Première, SVT par ${pct(a.SVT/D.hold[2])}, HLP par ${pct(a.HLP/D.hold[6])}. Maths et SES perdent chacune ${a.MATHS} élèves, les deux plus gros volumes. La moitié des abandons de Maths vient du trio Maths + PC + SVT (${D.ab.MATHS[0][1]} élèves). La physique-chimie est la spé la mieux tenue (${pct(1-a.PC/D.hold[1])} de maintien).`;
+})();
+
+/* ---- Simulation ---- */
+function rate(k,mode){const i=S.indexOf(k);const r=y=>prate(k,y);
+ if(mode==="last")return r(2025);
+ const sel=mode==="avg4"?PS.filter(y=>y>=2022):PS;const v=sel.map(r).filter(x=>x);return v.reduce((a,b)=>a+b,0)/v.length}
+const LIM={max:{MATHS:32,PC:24,SVT:24,SES:30,HGGSP:30,AMC:26,HLP:30},want:{MATHS:28,PC:22,SVT:22,SES:25,HGGSP:28,AMC:24,HLP:28}};
+function limTable(){let h="<tr><th>Élèves par groupe</th>"+S.map(k=>`<th>${sw(k)}${LAB[k]}</th>`).join("")+"</tr>";
+ [["max","Maximum"],["want","Souhaité"]].forEach(([m,n])=>{h+=`<tr><td>${n}</td>`+S.map(k=>`<td><input class="n" type="number" min="10" max="40" value="${LIM[m][k]}" data-m="${m}" data-k="${k}"></td>`).join("")+"</tr>"});
+ $("lim").innerHTML=h;$("lim").querySelectorAll("input").forEach(i=>i.onchange=e=>{LIM[e.target.dataset.m][e.target.dataset.k]=Math.max(10,+e.target.value||10);dhg()})}
+const SH={};
+function resetShares(){const b=$("basis").value;const ys=b==="last"?[2026]:b==="avg4"?AVG4:PY;S.forEach(k=>SH[k]=Math.round(ys.reduce((s,y)=>s+share(k,y),0)/ys.length*100))}
+function dhg(){
+  const mode=$("mode").value,adj=+$("adj").value/100,ref=$("ref").value;
+  $("adjv").textContent=sg(Math.round(adj*100))+" pt";
+  const N1=Math.max(0,(+$("nde").value||0)-(+$("dep").value||0)+(+$("arr").value||0));$("n1").textContent=N1;
+  const rows=S.map((k,i)=>{
+    const p27=Math.round(N1*SH[k]/100),r=Math.max(0,Math.min(1,rate(k,mode)+adj)),t27=Math.round(D.H[2026].P[i]*r),z=LIM[ref][k];
+    const gP=p27?Math.ceil(p27/z):0,gT=t27?Math.ceil(t27/z):0,hP=gP*4,hT=gT*6,real=D.G["2026-T-"+k].length*6+D.G["2026-1-"+k].length*4;
+    return {k,i,p27,r,t27,gP,gT,hP,hT,sim:hP+hT,real}});
+  const tH=rows.reduce((s,x)=>s+x.sim,0),tR=rows.reduce((s,x)=>s+x.real,0);
+  const hAt=m=>S.reduce((s,k,i)=>{const p=Math.round(N1*SH[k]/100),t=Math.round(D.H[2026].P[i]*Math.max(0,Math.min(1,rate(k,mode)+adj))),z=LIM[m][k];return s+(p?Math.ceil(p/z):0)*4+(t?Math.ceil(t/z):0)*6},0);
+  const tMax=hAt("max"),tWant=hAt("want");
+  const sP=rows.reduce((s,x)=>s+x.p27,0),sT=rows.reduce((s,x)=>s+x.t27,0);
+  $("skp").innerHTML=[[N1,"élèves de 1ère 2027-28"],[Math.round(sT/2),"élèves de Terminale 2027-28"],[tH+" h","heures de spés simulées"],[sg(tH-tR)+" h","écart avec 2026-27 ("+tR+" h)"]].map(([a,b])=>`<div class="card kpi"><b>${a}</b><span>${b}</span></div>`).join("");
+  let h="<tr><th>Spécialité</th><th>Part des 1ères</th><th>1ère 27-28</th><th>Grp</th><th>Poursuite</th><th>Tle 27-28</th><th>Grp</th><th>Heures</th><th>Réel 26-27</th><th>Écart</th></tr>";
+  rows.forEach(x=>{const d=x.sim-x.real;h+=`<tr><td>${sw(x.k)}${LAB[x.k]}</td><td><input class="n" type="number" min="0" max="100" value="${SH[x.k]}" data-k="${x.k}"> %</td><td>${x.p27}</td><td>${x.gP}</td><td>${pct(x.r)}</td><td>${x.t27}</td><td>${x.gT}</td><td><b>${x.sim}</b></td><td>${x.real}</td><td class="${d>0?"pos":d<0?"neg":""}">${sg(d)}</td></tr>`});
+  h+=`<tr class="tot"><td>Total</td><td>${Object.values(SH).reduce((a,b)=>a+b,0)} %</td><td>${sP}</td><td>${rows.reduce((s,x)=>s+x.gP,0)}</td><td></td><td>${sT}</td><td>${rows.reduce((s,x)=>s+x.gT,0)}</td><td>${tH}</td><td>${tR}</td><td>${sg(tH-tR)}</td></tr>`;
+  $("dhg").innerHTML=h;
+  $("dhg").querySelectorAll("input.n").forEach(inp=>inp.onchange=e=>{SH[e.target.dataset.k]=Math.max(0,+e.target.value||0);dhg()});
+  const tot=Object.values(SH).reduce((a,b)=>a+b,0);
+  $("dhgnote").innerHTML=`Contrôle : la somme des parts doit rester proche de 300 % (3 spés par élève) : ${tot} % ${Math.abs(tot-300)>6?"<b class='pos'>à corriger</b>":"(correct)"}. Première : ${sP} places de spé pour ${N1} élèves. Terminale : ${sT} places de spé pour ${Math.round(sT/2)} élèves à 2 spés (Première 2026-27 : ${NREAL[2026].P} élèves).`;
+  bars(rows.map(x=>({k:x.k,real:x.real,sim:x.sim})));
+  const dn=rows.filter(x=>x.sim<x.real).sort((a,b)=>(a.sim-a.real)-(b.sim-b.real)),up=rows.filter(x=>x.sim>x.real).sort((a,b)=>(b.sim-b.real)-(a.sim-a.real));
+  const f=x=>`${LAB[x.k]} (${sg(x.sim-x.real)} h)`;
+  $("read3").innerHTML=`<b>Lecture.</b> Avec les tailles ${ref=="max"?"maximales":"souhaitées"}, la simulation donne ${tH} h contre ${tR} h en 2026-27 (${sg(tH-tR)} h). Baisse : ${dn.length?dn.map(f).join(", "):"aucune"}. Hausse : ${up.length?up.map(f).join(", "):"aucune"}. Fourchette : ${tMax} h aux tailles maximales, ${tWant} h aux tailles souhaitées. Un groupe pèse 4 h en Première, 6 h en Terminale.`;
+}
+function bars(hb){const W=520,H=250,m={l:112,r:20,t:8,b:6},mx=Math.max(...hb.flatMap(x=>[x.real,x.sim]))*1.1,bh=(H-m.t-m.b)/hb.length;
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:640px">`;
+ hb.forEach((x,i)=>{const y=m.t+i*bh,w=v=>(W-m.l-m.r)*v/mx;
+  s+=`<text x="${m.l-8}" y="${y+bh/2+4}" text-anchor="end" font-size="12">${LAB[x.k]}</text><rect x="${m.l}" y="${y+4}" width="${w(x.real)}" height="${bh/2-4}" fill="#c7d2e0"/><rect x="${m.l}" y="${y+bh/2}" width="${w(x.sim)}" height="${bh/2-4}" fill="${COL[x.k]}"/><text x="${m.l+w(x.real)+4}" y="${y+bh/2-2}" font-size="10.5" fill="#667085">${x.real} h</text><text x="${m.l+w(x.sim)+4}" y="${y+bh-6}" font-size="10.5" fill="#1c2430">${x.sim} h</text>`});
+ $("hbar").innerHTML=s+`</svg><p class="note">Gris : réel 2026-27. Couleur : simulation 2027-28.</p>`}
+["mode","adj","ref","nde","dep","arr"].forEach(id=>$(id).oninput=dhg);
+$("basis").onchange=()=>{resetShares();dhg()};
+resetShares();limTable();dhg();
+go(+(location.hash.replace("#t","")||3));
+</script>
+</body>
+</html>
 
