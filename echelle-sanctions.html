@@ -1303,6 +1303,11 @@
         { key: 'college', label: 'Collège', url: 'data/suivi-college.enc.json' }
     ];
     const SV_LOGIN = 'personnel';
+    /* 2nde : suivi masqué pour l'identifiant commun, visible seulement avec l'identifiant direction */
+    const SV_LOGIN_DIR = 'direction';
+    const SV_HIDDEN_NIV = ['2nde'];
+    let svMode = 'personnel';
+    try { svMode = sessionStorage.getItem('svMode') || 'personnel'; } catch (e) {}
     const NIV = { '6': '6e', '5': '5e', '4': '4e', '3': '3e', '2': '2nde', '1': '1ère', 'T': 'Tle' };
     const NIV_ORDER = ['6e', '5e', '4e', '3e', '2nde', '1ère', 'Tle'];
     const COLLEGE_NIV = ['6e', '5e', '4e', '3e'];
@@ -1346,7 +1351,8 @@
             if (/\bPP\b/.test(s)) r.who.push('PP');
             if (/DIRECTEUR/.test(s)) r.who.push('Direction');
         });
-        return { rows, gens, missing };
+        const kept = svMode === 'direction' ? rows : rows.filter(r => !SV_HIDDEN_NIV.includes(r.niv));
+        return { rows: kept, gens, missing };
     }
 
     const svEsc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1425,7 +1431,7 @@
         const quiList = ['EVS', 'CPE', 'PP', 'RN', 'Direction'];
         let html = `
         <div class="sv-head">
-            <div class="sv-gen">Données mises à jour — ${gens || '—'}${SV.missing.length ? ' · <b>non publié : ' + SV.missing.join(', ') + '</b>' : ''}</div>
+            <div class="sv-gen">Données mises à jour — ${gens || '—'}${SV.missing.length ? ' · <b>non publié : ' + SV.missing.join(', ') + '</b>' : ''}${svMode === 'direction' ? ' · <b>accès direction (2nde incluse)</b>' : ' · 2nde non suivie ici'}</div>
             <div><button type="button" class="sv-btn ghost" id="svRefresh" title="Recharge les fichiers déjà publiés. Ne lit pas Excel : pour de nouvelles données, lancer la macro PublierSuivi.">Recharger les données publiées</button> <span id="svRefMsg" style="font-size:.8rem;color:#5a6784"></span> <button type="button" class="sv-btn ghost" id="svLogout">Verrouiller</button></div>
         </div>
         <div class="sv-bar">
@@ -1471,8 +1477,9 @@
         svRender();
     }
     function svLock() {
-        try { sessionStorage.removeItem('svPw'); } catch (e) {}
-        SV.rows = [];
+        try { sessionStorage.removeItem('svPw'); sessionStorage.removeItem('svMode'); } catch (e) {}
+        svMode = 'personnel';
+        SV.rows = []; SV.f.niv = 'all'; SV.f.classe = '';
         document.getElementById('svApp').hidden = true;
         document.getElementById('svApp').innerHTML = '';
         document.getElementById('svLocked').hidden = false;
@@ -1483,7 +1490,7 @@
         msg.style.color = '#5a6784'; msg.textContent = silent ? '' : 'Déchiffrement en cours…';
         try {
             svShow(await svLoad(pw));
-            try { sessionStorage.setItem('svPw', pw); } catch (e) {}
+            try { sessionStorage.setItem('svPw', pw); sessionStorage.setItem('svMode', svMode); } catch (e) {}
             msg.textContent = '';
             return true;
         } catch (e) {
@@ -1497,7 +1504,9 @@
     document.getElementById('svForm').addEventListener('submit', e => {
         e.preventDefault();
         const msg = document.getElementById('svMsg');
-        if (document.getElementById('svLogin').value.trim().toLowerCase() !== SV_LOGIN) { msg.style.color = '#b00020'; msg.textContent = 'Identifiant ou mot de passe incorrect.'; return; }
+        const login = document.getElementById('svLogin').value.trim().toLowerCase();
+        if (login !== SV_LOGIN && login !== SV_LOGIN_DIR) { msg.style.color = '#b00020'; msg.textContent = 'Identifiant ou mot de passe incorrect.'; return; }
+        svMode = login === SV_LOGIN_DIR ? 'direction' : 'personnel';
         svTry(document.getElementById('svPw').value, false);
     });
 
