@@ -905,6 +905,8 @@
         .sv-pal i { font-style:normal; letter-spacing:1px; font-size:.8rem; }
         .sv-pal em { font-style:normal; padding:.12rem .5rem; border-radius:999px; background:var(--tbg); color:var(--tfg); }
         .sv-qui { font-weight:800; color:var(--navy); }
+        .sv-nom { display:inline-block; font-weight:600; color:#c4268b; font-size:.78em; margin-left:.15rem; }
+        .sv-nom::before { content:'('; } .sv-nom::after { content:')'; }
         .sv-act { font-weight:700; }
         .sv-empty { padding:2rem; text-align:center; color:var(--muted); }
         @media (max-width:640px) { .sv-lab { width:70px; } }
@@ -967,12 +969,6 @@
             <span class="pill" id="heroPill">Vie scolaire · Accès équipe</span>
             <h1 id="heroTitle">Suivi des <span class="grad">élèves</span></h1>
             <p class="lead" id="heroLead">Alertes de seuil en cours : qui doit agir, et qui a déjà vu l'élève.</p>
-            <div class="levels" id="levels" hidden>
-                <span class="levels-label">Niveau</span>
-                <button class="lvl-btn" data-level="lycee">Lycée</button>
-                <button class="lvl-btn" data-level="college">Collège</button>
-                <button class="lvl-btn" data-level="both">Les deux</button>
-            </div>
         </div>
     </div>
 </header>
@@ -1001,12 +997,6 @@
         <div id="view-simulateur" class="view" hidden>
             <section id="simulateur" data-nav="Simulateur">
                 <div class="sim">
-                    <div class="sim-levels" id="simLevels">
-                        <span class="sim-levels-label">Niveau</span>
-                        <button type="button" class="cat-btn" data-slvl="college">Collège</button>
-                        <button type="button" class="cat-btn" data-slvl="lycee">Lycée</button>
-                        <button type="button" class="cat-btn" data-slvl="both">Les deux en parallèle</button>
-                    </div>
                     <div class="sim-controls">
                         <div class="sim-cats" id="simCats"></div>
                         <div class="stepper">
@@ -1092,7 +1082,6 @@
 
     const PALETTE = ['#0e8aa6', '#2a6fc0', '#003478', '#7a2a9a', '#c4268b'];
     let level = 'lycee';
-    try { level = localStorage.getItem('sanctionsLevel') || 'lycee'; } catch (e) {}
 
     function stepColors(n) {
         if (n <= 1) return [PALETTE[2]];
@@ -1193,7 +1182,7 @@
         </div>`;
     }
 
-    let simLevel = 'both';
+    let simLevel = 'lycee';
 
     function renderSim() {
         const visible = blocks.filter(b => !(b.lyceeOnly && simLevel === 'college'));
@@ -1202,7 +1191,6 @@
         const colors = stepColors(b.rows.length);
         document.getElementById('simCats').innerHTML = visible.map(v =>
             `<button type="button" class="cat-btn ${v.id === simCat ? 'active' : ''}" data-cat="${v.id}">${v.nav}</button>`).join('');
-        document.querySelectorAll('[data-slvl]').forEach(x => x.classList.toggle('active', x.dataset.slvl === simLevel));
         document.getElementById('simCount').value = simCount;
         const lvls = b.lyceeOnly ? ['lycee'] : (simLevel === 'both' ? ['college', 'lycee'] : [simLevel]);
         document.getElementById('simResults').innerHTML = lvls.map(l => resHtml(b, l, simCount, colors)).join('');
@@ -1217,12 +1205,6 @@
         });
     }
 
-    document.getElementById('simLevels').addEventListener('click', e => {
-        const btn = e.target.closest('[data-slvl]');
-        if (!btn) return;
-        simLevel = btn.dataset.slvl;
-        renderSim();
-    });
     document.getElementById('simCats').addEventListener('click', e => {
         const btn = e.target.closest('.cat-btn');
         if (!btn) return;
@@ -1279,17 +1261,9 @@
         renderSubnav(visible);
         renderSim();
         applyFold();
-        document.querySelectorAll('.lvl-btn').forEach(b => b.classList.toggle('active', b.dataset.level === level));
         observe();
     }
 
-    document.querySelectorAll('.lvl-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            level = btn.dataset.level;
-            try { localStorage.setItem('sanctionsLevel', level); } catch (e) {}
-            render();
-        });
-    });
 
     // Rubrique active dans la navigation
     let io = null;
@@ -1320,7 +1294,6 @@
         document.getElementById('heroPill').textContent = m.pill;
         document.getElementById('heroTitle').innerHTML = m.title;
         document.getElementById('heroLead').textContent = m.lead;
-        document.getElementById('levels').hidden = !m.levels;
         document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('active', a.dataset.view === v));
     }
     function go(id, smooth) {
@@ -1352,8 +1325,7 @@
 
     /* ===== SUIVI DES ÉLÈVES : données chiffrées (AES-256-CBC, PBKDF2-SHA256), publiées par la macro Excel ===== */
     const SV_FILES = [
-        { key: 'lycee', label: 'Lycée', url: 'data/suivi-lycee.enc.json' },
-        { key: 'college', label: 'Collège', url: 'data/suivi-college.enc.json' }
+        { key: 'lycee', label: 'Lycée', url: 'data/suivi-lycee.enc.json' }
     ];
     const SV_LOGIN = 'personnel';
     /* 2nde : suivi masqué pour l'identifiant commun, visible seulement avec l'identifiant direction */
@@ -1362,11 +1334,32 @@
     let svMode = 'personnel';
     try { svMode = sessionStorage.getItem('svMode') || 'personnel'; } catch (e) {}
     const NIV = { '6': '6e', '5': '5e', '4': '4e', '3': '3e', '2': '2nde', '1': '1ère', 'T': 'Tle' };
-    const NIV_ORDER = ['6e', '5e', '4e', '3e', '2nde', '1ère', 'Tle'];
-    const COLLEGE_NIV = ['6e', '5e', '4e', '3e'];
+    const NIV_ORDER = ['2nde', '1ère', 'Tle'];
     const TIER_LABEL = ['Premiers paliers', '', '', 'Avant-dernier palier', 'Dernier palier'];
     const SV = { rows: [], gens: [], missing: [], untracked: [], f: { niv: 'all', classe: '', qui: '', cat: '', stat: '', par: '', q: '' }, view: 'global', group: false, sort: { k: 'classe', d: 1 } };
     const PAR_LIST = ['EVS', 'CPE', 'PP', 'RN', 'Direction'];
+    /* Intervenants par niveau (initiale du premier niveau de la classe : 2, 1, T) */
+    const STAFF = {
+        '2': { EVS: 'A. Teuma', CPE: 'N. Aboud Said', RN: 'N. Delplace' },
+        '1': { EVS: 'A. Martin', CPE: 'R. Moulin', RN: 'M. Boucher' },
+        'T': { EVS: 'A. Martin', CPE: 'R. Moulin', RN: 'L. Thromas' }
+    };
+    const DIRECTION = 'M. Michelas';
+    /* Professeurs principaux par classe (terminales : à compléter) */
+    const PP_CLASSE = { '2A': 'Delplace', '2B': 'Engelmann', '2C': 'Aunet', '2D': 'Conti', '1A': 'B. Durif', '1B': 'Boucher', '1C': 'Y. Durif', '1D': 'Darnaud', 'TA': '', 'TB': '', 'TC': '', 'TD': '' };
+    function staffName(role, classe) {
+        const c = String(classe || '').toUpperCase().replace(/\s+/g, '');
+        if (role === 'Direction') return DIRECTION;
+        if (role === 'PP') return PP_CLASSE[c] || '';
+        return (STAFF[c[0]] || {})[role] || '';
+    }
+    function quiHtml(r) {
+        const nm = k => { const n = staffName(k, r.classe); return n ? ` <small class="sv-nom">${svEsc(n)}</small>` : ''; };
+        let t = svEsc(r.qui);
+        t = t.replace(/\b(EVS|CPE|RN|PP)\b/g, (m) => m + nm(m));
+        t = t.replace(/Directeur adjoint/g, 'Directeur adjoint' + nm('Direction'));
+        return t;
+    }
     function whoList(str) {
         const s = String(str || '').toUpperCase(), w = [];
         if (/EVS/.test(s)) w.push('EVS');
@@ -1411,7 +1404,8 @@
             r.vu = String(r.par).trim() !== '';
             r.parWho = whoList(r.par);
         });
-        const kept = svMode === 'direction' ? rows : rows.filter(r => !SV_HIDDEN_NIV.includes(r.niv));
+        const lyc = rows.filter(r => NIV_ORDER.includes(r.niv));
+        const kept = svMode === 'direction' ? lyc : lyc.filter(r => !SV_HIDDEN_NIV.includes(r.niv));
         return { rows: kept, gens, missing, untracked };
     }
 
@@ -1421,9 +1415,7 @@
     function svFiltered() {
         const f = SV.f, q = svNorm(f.q);
         return SV.rows.filter(r => {
-            if (f.niv === 'college' && !COLLEGE_NIV.includes(r.niv)) return false;
-            if (f.niv === 'lycee' && COLLEGE_NIV.includes(r.niv)) return false;
-            if (!['all', 'college', 'lycee'].includes(f.niv) && r.niv !== f.niv) return false;
+            if (f.niv !== 'all' && r.niv !== f.niv) return false;
             if (f.classe && r.classe !== f.classe) return false;
             if (f.qui && !r.who.includes(f.qui)) return false;
             if (f.stat === 'todo' && r.vu) return false;
@@ -1489,7 +1481,7 @@
         list.forEach(r => {
             const id = r.classe + '|' + r.eleve;
             if (SV.group && id !== cur) { cur = id; body += `<tr class="grp"><td colspan="9">${svEsc(r.classe)} · ${svEsc(r.eleve)} <span style="font-weight:600;color:var(--muted)">— ${perStudent[id]} alerte${perStudent[id] > 1 ? 's' : ''}</span></td></tr>`; }
-            body += `<tr class="row t${r.tier}${r.vu ? ' done' : ''}"><td>${svEsc(r.classe)}</td><td>${svEsc(r.eleve)}</td><td>${svEsc(r.cat)}</td><td>${svEsc(r.val)}</td><td>${svPal(r)}</td><td class="sv-qui">${svEsc(r.qui)}</td><td class="sv-act">${svEsc(r.action)}</td><td>${svEsc(r.sanction)}</td><td>${svVu(r)}</td></tr>`;
+            body += `<tr class="row t${r.tier}${r.vu ? ' done' : ''}"><td>${svEsc(r.classe)}</td><td>${svEsc(r.eleve)}</td><td>${svEsc(r.cat)}</td><td>${svEsc(r.val)}</td><td>${svPal(r)}</td><td class="sv-qui">${quiHtml(r)}</td><td class="sv-act">${svEsc(r.action)}</td><td>${svEsc(r.sanction)}</td><td>${svVu(r)}</td></tr>`;
         });
         return `<div class="sv-tablewrap"><table class="sv-table"><thead><tr>${th('classe', 'Classe')}${th('eleve', 'Élève')}${th('cat', 'Catégorie')}${th('val', 'Valeur')}${th('pal', 'Palier')}${th('qui', 'Qui doit agir')}<th>Action</th><th>Sanction</th>${th('stat', 'Prise en charge')}</tr></thead><tbody>${body}</tbody></table></div>`;
     }
@@ -1513,7 +1505,7 @@
         </div>
         ${SV.untracked.length ? `<p class="sv-note"><b>Prise en charge non publiée pour : ${SV.untracked.join(', ')}.</b> Toutes les alertes de ce niveau apparaissent « à traiter » tant que la macro mise à jour n'a pas republié.</p>` : ''}
         <div class="sv-bar">
-            <div class="sv-chips">${chip('all', 'Tous')}${chip('college', 'Collège')}${chip('lycee', 'Lycée')}${nivs.map(n => chip(n, n)).join('')}</div>
+            <div class="sv-chips">${chip('all', 'Tous')}${nivs.map(n => chip(n, n)).join('')}</div>
         </div>
         <div class="sv-bar">
             <select id="svStat" aria-label="Prise en charge">${statOpt}</select>
